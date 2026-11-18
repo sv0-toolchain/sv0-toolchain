@@ -10,11 +10,11 @@ One slice per run. With `--continue`, take the next ready slice after each one. 
 
 ## House style
 
-The session hooks load caveman, ponytail and i-have-adhd. When they conflict here:
+The user-level house style loads at session start, with three sections: *What to build*, *Shape* and *Voice*. Here:
 
-- **Chat** follows i-have-adhd for shape and caveman for wording. Open each turn with `<slice id>, step N of 6: <state>`.
+- **Chat** follows *Shape* and *Voice*. Open each turn with `<slice id>, step N of 6: <state>`.
 - **Code, comments, commit messages and checklist rows** are persisted. Write them in plain full sentences, matching the surrounding text.
-- **ponytail** governs the change (step 4). It wins over any wish to tidy nearby code.
+- ***What to build*** governs the change (step 4). It wins over any wish to tidy nearby code.
 
 If those rules are not in context (for example in a worktree session), apply the three bullets above anyway.
 
@@ -45,7 +45,7 @@ Done when every file the change must reach is listed: callers, tests, fixtures, 
 ## 4. Make the smallest complete change
 
 - **Red slice:** write the fixtures or tests only. Run them, and show that they fail for the reason the row names.
-- **Implementation slice:** follow the ponytail ladder. Reuse what step 3 found before you write anything new. Touch every place step 3 listed.
+- **Implementation slice:** follow the *What to build* ladder. Reuse what step 3 found before you write anything new. Touch every place step 3 listed.
 - Respect submodule ownership: `.cursor/rules/00-workspace-context.mdc`, `30-sv0c-compiler-boundaries.mdc`, `31-sv0vm-vm-boundaries.mdc`. Behaviour that `sv0doc/` does not define is a design question, not a choice you make.
 - Work outside the slice goes into the chat report as a candidate slice. Do not do it.
 

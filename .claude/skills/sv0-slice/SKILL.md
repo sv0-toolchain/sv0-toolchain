@@ -10,11 +10,11 @@ Design doc in, approved checklist rows out. Write no product code here.
 
 ## House style
 
-The session hooks load caveman, ponytail and i-have-adhd. When they conflict here:
+The user-level house style loads at session start, with three sections: *What to build*, *Shape* and *Voice*. Here:
 
-- **Chat** follows i-have-adhd for shape (next action first, numbered steps, `step N of M`, time estimates, at most 5 visible items per group) and caveman for wording.
-- **Rows written to files** are persisted docs: full short sentences, no caveman fragments. Match the surrounding rows' style.
-- **ponytail** governs what a slice contains (step 4).
+- **Chat** follows *Shape* (next action first, numbered steps, `step N of M`, time estimates, at most 5 visible items per group) and *Voice* for wording.
+- **Rows written to files** are persisted docs: full short sentences, no terse fragments. Match the surrounding rows' style.
+- ***What to build*** governs what a slice contains (step 4).
 
 If those rules are not in context (for example in a worktree session), apply the three bullets above anyway.
 
@@ -50,7 +50,7 @@ Done when every uncovered requirement has either a code location or an explicit 
 
 ## 4. Cut slices
 
-Apply the ponytail ladder to each uncovered requirement, in order. Stop at the first rung that holds:
+Apply the *What to build* ladder to each uncovered requirement, in order. Stop at the first rung that holds:
 
 1. Does it need a slice? Requirements already met by existing code get a one-line `done` row citing `path:line`, not new work.
 2. Can it join an existing open slice without breaking that slice's stopping point?
