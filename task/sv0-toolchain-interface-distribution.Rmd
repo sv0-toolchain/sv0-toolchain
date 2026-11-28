@@ -36,10 +36,12 @@ sv0vm   .sv0b execution
 The governing document is:
 
 - `~/Documents/project-specs/sv0-toolchain-interface-and-distribution/SPEC.md`:
-  spec version `0.1.1-draft` (0.1.0-draft plus the 2026-09-27 cross-spec
+  spec version `0.1.2-draft` (2026-11-27: DEC-067 narrows the §7 build-cache
+  non-goal for the sv0cov runtime-object cache; earlier, 0.1.1-draft was
+  0.1.0-draft plus the 2026-09-27 cross-spec
   reconciliation, DEC-062..066), audit 2026-09-26 at meta `c82cfb5` / sv0c
-  `19c3c24` / sv0vm `1c9c3d4` / sv0doc `aa1ca39` / sv0cov `5138bf1`. 66
-  accepted decisions (DEC-001..066). §29.4: no product decision blocks F0.
+  `19c3c24` / sv0vm `1c9c3d4` / sv0doc `aa1ca39` / sv0cov `5138bf1`. 67
+  accepted decisions (DEC-001..067). §29.4: no product decision blocks F0.
 
 This file is the planning **hub**: ownership, observed gaps, cross-spec
 conflicts, open implementation decisions, the release ladder, and

@@ -40,6 +40,7 @@ from native_exe_coverage import (
     child_env,
     compile_coverage_runtime,
     coverage_runtime_source,
+    default_runtime_cache_dir,
     remove_stale_outputs,
 )
 
@@ -172,9 +173,10 @@ def build_native_executable(
             runtime_scratch = stack.enter_context(ScratchDir(base_dir=scratch_base_dir))
             # D-25: the hot half (-O2) and the cold half (-O0) compile at once.
             pool = stack.enter_context(ThreadPoolExecutor(max_workers=2))
+            # D-26 / DEC-095: reuse cached objects when compiler, env, flags and runtime match.
             runtime_job = [pool.submit(compile_coverage_runtime, cc_path, coverage_runtime,
                                        runtime_scratch.path, sanitized_child_env(os.environ),
-                                       coverage.tier, part)
+                                       coverage.tier, part, default_runtime_cache_dir())
                            for part in ("hot", "cold")]
 
         if probe:

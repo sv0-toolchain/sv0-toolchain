@@ -55,8 +55,10 @@ builds an unmarked, uninstrumented artifact for ``instrument``.
   files that really are sv0cov maps or bindings are removed.
 
 - ``coverage_runtime_source``/``compile_coverage_runtime``: locate the
-  runtime in the toolchain checkout and compile it (C11) to an object in the
-  build's scratch directory.
+  runtime in the toolchain checkout and compile it (C11) to an object, reused
+  from the toolchain-private cache (``default_runtime_cache_dir``) when the
+  compiler, env, flags and runtime bytes match (DEC-095), else compiled into
+  the build's scratch directory.
 
     python3 scripts/native_exe_coverage.py --selftest
     python3 scripts/native_exe_coverage.py resolve --mode M [--map P] --artifact A
@@ -369,26 +371,96 @@ RUNTIME_PARTS = {
 }
 
 
+# Runtime object cache (sv0cov CV-428, DEC-095, task decision D-26). Bump the
+# tag when the key's inputs or the entry layout change.
+RUNTIME_CACHE_FORMAT = "sv0cov-rt-obj/1"
+
+
+def default_runtime_cache_dir(toolchain_root: str | None = None) -> str:
+    """The toolchain-private runtime object cache: <toolchain>/build/sv0cov-rt-cache."""
+    root = toolchain_root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(root, "build", "sv0cov-rt-cache")
+
+
+def runtime_cache_key(cc_path: str, source: str, flags: list[str], env: dict[str, str]) -> str | None:
+    """SHA-256 over everything that decides the object's bytes: the resolved
+    compiler's path, size and mtime, the compiler env except TMPDIR, the flags,
+    and the runtime .c and .h bytes. None when the compiler cannot be resolved."""
+    import hashlib
+    import shutil
+
+    cc = cc_path if os.sep in cc_path else shutil.which(cc_path, path=env.get("PATH", os.defpath))
+    if not cc:
+        return None
+    cc = os.path.realpath(cc)
+    st = os.stat(cc)
+    h = hashlib.sha256()
+    for part in (RUNTIME_CACHE_FORMAT, cc, str(st.st_size), str(st.st_mtime_ns), *flags,
+                 *sorted(f"{k}={v}" for k, v in env.items() if k != "TMPDIR")):
+        h.update(part.encode("utf-8") + b"\0")
+    for path in (source, os.path.splitext(source)[0] + ".h"):
+        with open(path, "rb") as f:
+            h.update(f.read() + b"\0")
+    return h.hexdigest()
+
+
 def compile_coverage_runtime(cc_path: str, source: str, scratch_dir: str, env: dict[str, str],
-                             tier: Tier = STANDARD_TIER, part: str | None = None) -> str:
-    """Compile the runtime, for `tier`, to an object in `scratch_dir` and return its path.
+                             tier: Tier = STANDARD_TIER, part: str | None = None,
+                             cache_dir: str | None = None) -> str:
+    """Compile the runtime, for `tier`, to an object and return its path.
 
     With `part` ("hot" or "cold", RUNTIME_PARTS) only that half is compiled;
     a program links both halves. Without it the whole runtime is compiled at
-    -O2 to sv0cov_rt.o."""
+    -O2 to sv0cov_rt.o.
+
+    With `cache_dir` an object already cached under the same key is returned
+    as is; a miss compiles into the cache and publishes the entry with an
+    atomic rename. Any cache failure compiles into `scratch_dir` instead.
+    shortcut: no eviction; each key is one small object, so prune by deleting
+    the directory if it ever matters."""
+    import tempfile
+
     from native_exe_errors import BuildError, DiagnosticPhase
     from native_exe_subprocess import SubprocessError, run_argv
 
     macro, level, name = RUNTIME_PARTS[part] if part is not None else (None, "-O2", "sv0cov_rt.o")
+    flags = ["-std=c11", level, *([macro] if macro else []), *tier_defines(tier)]
+
+    def compile_to(obj: str) -> None:
+        try:
+            result = run_argv([cc_path, *flags, "-c", source, "-o", obj], env=dict(env))
+        except SubprocessError as exc:
+            raise BuildError(DiagnosticPhase.HOST_COMPILE, f"failed to compile the coverage runtime: {exc}") from exc
+        if result.returncode != 0 or not os.path.isfile(obj) or os.path.getsize(obj) == 0:
+            raise BuildError(DiagnosticPhase.HOST_COMPILE,
+                             f"compiling the coverage runtime failed: {result.stderr or result.returncode}")
+
+    if cache_dir is not None:
+        tmp = None
+        try:
+            key = runtime_cache_key(cc_path, source, flags, env)
+            if key is not None:
+                cached = os.path.join(cache_dir, f"{key}-{name}")
+                if os.path.isfile(cached) and os.path.getsize(cached) > 0:
+                    return cached
+                os.makedirs(cache_dir, exist_ok=True)
+                fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".o", dir=cache_dir)
+                os.close(fd)
+                compile_to(tmp)
+                os.replace(tmp, cached)
+                tmp = None
+                return cached
+        except OSError:
+            pass  # cache unusable: compile in scratch below
+        finally:
+            if tmp is not None:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+
     obj = os.path.join(scratch_dir, name)
-    argv = [cc_path, "-std=c11", level, *([macro] if macro else []), *tier_defines(tier), "-c", source, "-o", obj]
-    try:
-        result = run_argv(argv, env=dict(env))
-    except SubprocessError as exc:
-        raise BuildError(DiagnosticPhase.HOST_COMPILE, f"failed to compile the coverage runtime: {exc}") from exc
-    if result.returncode != 0 or not os.path.isfile(obj):
-        raise BuildError(DiagnosticPhase.HOST_COMPILE,
-                         f"compiling the coverage runtime failed: {result.stderr or result.returncode}")
+    compile_to(obj)
     return obj
 
 
@@ -575,12 +647,74 @@ def _selftest() -> int:
         if "sv0cov native runtime" not in str(exc) and "sv0cov native runtime" not in getattr(exc, "message", ""):
             failures.append(f"missing runtime: {exc}")
 
+    failures.extend(_selftest_runtime_cache())
+
     if failures:
         for f in failures:
             print(f"native_exe_coverage selftest FAIL: {f}", file=sys.stderr)
         return 1
     print("native_exe_coverage: selftest OK")
     return 0
+
+
+def _selftest_runtime_cache() -> list[str]:
+    """DEC-095 cache cases against the real host cc, counted through a wrapper."""
+    import shutil
+    import stat
+    import tempfile
+
+    real_cc = shutil.which("cc")
+    if real_cc is None:
+        return ["runtime cache: no host cc on PATH"]
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory() as td:
+        count = os.path.join(td, "count")
+        wrapper = os.path.join(td, "cc-wrapper")
+        with open(wrapper, "w", encoding="utf-8") as f:
+            f.write(f'#!/bin/sh\necho x >> "{count}"\nexec "{real_cc}" "$@"\n')
+        os.chmod(wrapper, os.stat(wrapper).st_mode | stat.S_IXUSR)
+        src_dir = os.path.join(td, "rt")
+        os.mkdir(src_dir)
+        runtime = coverage_runtime_source()
+        for ext in (".c", ".h"):
+            shutil.copy(os.path.splitext(runtime)[0] + ext, src_dir)
+        source = os.path.join(src_dir, os.path.basename(runtime))
+        scratch = os.path.join(td, "scratch")
+        os.mkdir(scratch)
+        cache = os.path.join(td, "cache")
+        env = {"PATH": os.environ.get("PATH", os.defpath)}
+
+        def calls() -> int:
+            try:
+                with open(count, encoding="utf-8") as f:
+                    return len(f.read().split())
+            except FileNotFoundError:
+                return 0
+
+        def build(tier: Tier = STANDARD_TIER, cache_dir: str | None = cache) -> str:
+            return compile_coverage_runtime(wrapper, source, scratch, env, tier, "hot", cache_dir)
+
+        first = build()
+        if not (first.startswith(cache + os.sep) and os.path.getsize(first) > 0 and calls() == 1):
+            failures.append(f"runtime cache: miss did not publish an entry ({first}, {calls()} compiles)")
+        if build() != first or calls() != 1:
+            failures.append(f"runtime cache: hit recompiled ({calls()} compiles)")
+        tiered = build(Tier("custom", 9, 212))
+        if tiered == first or calls() != 2:
+            failures.append("runtime cache: a tier did not change the key")
+        with open(source, "a", encoding="utf-8") as f:
+            f.write("\n/* changed */\n")
+        if build() == first or calls() != 3:
+            failures.append("runtime cache: a source change did not change the key")
+        blocker = os.path.join(td, "file")
+        open(blocker, "w").close()
+        fallback = build(cache_dir=os.path.join(blocker, "cache"))
+        if not (fallback.startswith(scratch + os.sep) and os.path.getsize(fallback) > 0):
+            failures.append(f"runtime cache: an unusable cache did not fall back to scratch ({fallback})")
+        leftovers = [n for n in os.listdir(cache) if n.startswith(".tmp-")]
+        if leftovers:
+            failures.append(f"runtime cache: temporary files left behind: {leftovers}")
+    return failures
 
 
 def _resolve_cli(argv: list[str]) -> int:

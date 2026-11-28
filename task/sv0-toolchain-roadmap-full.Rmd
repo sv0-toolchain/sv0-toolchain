@@ -178,7 +178,7 @@ the ones that change the toolchain's own shipped surface are tracked in
 | Program | Spec (version) | Hub · checklist | Status | Orientation id |
 |---|---|---|---|---|
 | Native executable output | `sv0c-runtime-executable` | `task/sv0c-runtime-executable.Rmd` · `…-checklist.Rmd` (NEX) | F0–R1 closed except NEX-051d (macOS Apple Clang CI leg deferred); superseded in part by TID | — |
-| Installed toolchain + BR1 archives | `sv0-toolchain-interface-and-distribution` (0.1.1-draft) | `task/sv0-toolchain-interface-distribution.Rmd` · `…-checklist.Rmd` (TID) | planned; F0 ready to start | **TID** |
+| Installed toolchain + BR1 archives | `sv0-toolchain-interface-and-distribution` (0.1.2-draft) | `task/sv0-toolchain-interface-distribution.Rmd` · `…-checklist.Rmd` (TID) | planned; F0 ready to start | **TID** |
 | Normative bytecode + six VMs | `sv0vm-implementation-expand` (0.1.36) | `task/sv0vm-multi-implementation.Rmd` · `…-checklist.Rmd` (VMX) | planned; F0 ready to start | **VMX** |
 | Coverage (sv0cov) | `sv0cov` (0.1.73-draft) | `task/sv0cov-coverage.Rmd` · `task/sv0cov-checklist.Rmd` (CV) | F0, R0, R0.1 closed; R1 in progress (14/34 slices done) | — |
 | Safe strings (sv0-strings) | `sv0-strings` | `task/sv0-strings-library.Rmd` · `…-checklist.Rmd` (SS) | complete — R1 shipped (`v1.0.0`), latest `v1.1.0` | — |
