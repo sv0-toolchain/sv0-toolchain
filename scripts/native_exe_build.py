@@ -171,7 +171,7 @@ def build_native_executable(
         runtime_job = None
         if coverage_runtime is not None:
             runtime_scratch = stack.enter_context(ScratchDir(base_dir=scratch_base_dir))
-            # D-25: the hot half (-O2) and the cold half (-O0) compile at once.
+            # D-25: the hot half (-O2) and the cold half (-Os) compile at once.
             pool = stack.enter_context(ThreadPoolExecutor(max_workers=2))
             # D-26 / DEC-095: reuse cached objects when compiler, env, flags and runtime match.
             runtime_job = [pool.submit(compile_coverage_runtime, cc_path, coverage_runtime,

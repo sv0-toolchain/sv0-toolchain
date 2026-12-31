@@ -363,11 +363,11 @@ def tier_defines(tier: Tier) -> list[str]:
     return [f"-DSV0COV_TIER_MAX_COUNTERS={tier.max_counters}", f"-DSV0COV_TIER_MAX_BYTES={tier.max_bytes}"]
 
 
-# Split runtime build (sv0cov CV-428, D-25): the hit path at -O2, the rest at
-# -O0. Each part is (macro, optimization level, object name).
+# Split runtime build (sv0cov CV-428, D-25, D-28): the hit path at -O2, the
+# rest at -Os, whose bytes are a fixed cost on every instrumented executable. Each part is (macro, optimization level, object name).
 RUNTIME_PARTS = {
     "hot": ("-DSV0COV_RT_PART_HOT", "-O2", "sv0cov_rt_hot.o"),
-    "cold": ("-DSV0COV_RT_PART_COLD", "-O0", "sv0cov_rt_cold.o"),
+    "cold": ("-DSV0COV_RT_PART_COLD", "-Os", "sv0cov_rt_cold.o"),
 }
 
 
