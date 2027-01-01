@@ -155,7 +155,7 @@ No item is unmapped. R1 still re-verifies every "met" item at the gate review
 | COV-PERF-025 | A transition to dedicated hosts SHALL include three complete overlap campaigns per host class without conve... | conditional | CV-315 plan | CV-428 | only if a dedicated host appears |
 | COV-PERF-026 | Dedicated-host replacement SHALL use the same descriptor, overlap, and complete four-host rebaseline proced... | conditional | CV-315 plan | CV-428 | only if a dedicated host appears |
 | COV-PERF-027 | Instrumented compile p95 overhead SHALL be at most 20% for every applicable dedicated-host corpus result. | owned |  | CV-428 |  |
-| COV-PERF-028 | Generated artifact geometric-mean growth SHALL be at most 30%, and a fixture above 75% SHALL require a prio... | owned |  | CV-428 |  |
+| COV-PERF-028 | Generated artifact growth SHALL be at most 32 KiB plus 32 bytes per planned point for every applicable fixt... | owned |  | CV-428 |  |
 | COV-PERF-029 | Region-plus-branch execution p95 overhead SHALL be at most 20% for every applicable dedicated-host corpus r... | owned |  | CV-428 |  |
 | COV-PERF-030 | Runtime counter memory SHALL be at most 16 bytes per planned point plus 8 MiB fixed process overhead. | owned |  | CV-428 |  |
 | COV-PERF-031 | Merging 64,000 point/profile pairs SHALL take at most 10 seconds and 1 GiB RSS. | owned |  | CV-428 |  |
